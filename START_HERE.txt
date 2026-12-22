@@ -1,0 +1,18 @@
+LABORATUVAR KONTROL SİSTEMİ - DJANGO V3 PRO
+
+1) Bu klasörde start_windows.bat dosyasına çift tıkla.
+2) İlk açılışta gerekli paketler ve veritabanı hazırlanır.
+3) Tarayıcıdan şu adresi aç:
+   http://127.0.0.1:8000/login/
+
+Giriş bilgileri:
+Admin: admin / admin123
+Tekniker: tekniker / tekniker123
+Öğretmen: ogretmen / ogretmen123
+
+Okul ağında çalıştırmak için start_school_network.bat kullanılabilir.
+Veritabanı dosyası: lab_control_django.db
+Yedekler: backups klasörü
+
+
+Rapor Notu: Bu sürümde Excel raporu varsayılan olarak tüm arıza kayıtlarını listeler. Sağ paneldeki filtreler Excel dosyasını boşaltmaz. Rapor içinde 'Tüm Arızalar', 'Açık Arızalar', 'PC Durumları', 'Özet', 'Lab Özet' ve 'Kategori Özet' sayfaları bulunur.

@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel · Laboratuvar Kontrol Sistemi{% endblock %}
+{% block content %}
+<section class="hero-card">
+  <div>
+    <p class="eyebrow">Yönetim Merkezi</p>
+    <h1>Admin Panel</h1>
+    <p>Laboratuvar, bilgisayar, kullanıcı ve yedekleme yönetimi.</p>
+  </div>
+  <a class="btn primary" href="{% url 'backup_database' %}">Manuel Yedek Al</a>
+</section>
+
+<section class="admin-grid">
+  <div class="card">
+    <h2>Laboratuvar Ekle</h2>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_lab">
+      <label>Ad</label><input name="name" required placeholder="Örn: Laboratuvar 6">
+      <label>Kat</label><input name="floor" placeholder="Örn: 2. Kat">
+      <label>Açıklama</label><textarea name="description"></textarea>
+      <button class="btn primary">Ekle</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Bilgisayar Ekle</h2>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_computer">
+      <label>Laboratuvar</label>
+      <select name="lab_id" required>{% for lab in labs %}<option value="{{ lab.id }}">{{ lab.name }}</option>{% endfor %}</select>
+      <label>PC Kodu</label><input name="code" required placeholder="LAB1-PC41">
+      <div class="two-col"><div><label>X</label><input name="position_x" type="number" value="100"></div><div><label>Y</label><input name="position_y" type="number" value="100"></div></div>
+      <div class="two-col"><div><label>Satır</label><input name="row_no" type="number" value="1"></div><div><label>Sütun</label><input name="column_no" type="number" value="1"></div></div>
+      <label>Seri No</label><input name="serial_number" placeholder="Opsiyonel">
+      <label>Konum Notu</label><input name="location_note" placeholder="Örn: Pencere tarafı, 2. sıra">
+      <button class="btn primary">Ekle</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Kullanıcı Ekle</h2>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_user">
+      <label>Ad Soyad</label><input name="full_name" placeholder="Ali Veli">
+      <label>Kullanıcı adı</label><input name="username" required>
+      <label>Şifre</label><input name="password" type="password" required>
+      <label>Rol</label><select name="role">{% for value,label in roles %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <button class="btn primary">Kullanıcı Oluştur</button>
+    </form>
+  </div>
+</section>
+
+<section class="card table-card">
+  <h2>Kullanıcılar</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Kullanıcı</th><th>Ad Soyad</th><th>Rol</th><th>Aktif</th><th>Rol Güncelle</th><th>Şifre Sıfırla</th><th>İşlem</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.get_full_name|default:"-" }}</td>
+        <td>{{ u.profile.get_role_display }}</td>
+        <td>{{ u.is_active|yesno:"Evet,Hayır" }}</td>
+        <td>
+          <form method="post" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="action" value="update_user_role"><input type="hidden" name="user_id" value="{{ u.id }}">
+            <select name="role">{% for value,label in roles %}<option value="{{ value }}" {% if u.profile.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            <button class="btn small">Kaydet</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="action" value="reset_user_password"><input type="hidden" name="user_id" value="{{ u.id }}">
+            <input name="password" type="password" placeholder="Yeni şifre" required>
+            <button class="btn small">Sıfırla</button>
+          </form>
+        </td>
+        <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_user"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn small">Aktif/Pasif</button></form></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-card">
+  <h2>Laboratuvarlar</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Ad</th><th>Kat</th><th>PC Sayısı</th><th>Güncelle</th><th>Sil</th></tr></thead>
+    <tbody>
+      {% for lab in labs %}
+      <tr>
+        <td>{{ lab.id }}</td><td>{{ lab.name }}</td><td>{{ lab.floor }}</td><td>{{ lab.computers.count }}</td>
+        <td>
+          <form method="post" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="action" value="update_lab"><input type="hidden" name="lab_id" value="{{ lab.id }}">
+            <input name="name" value="{{ lab.name }}"><input name="floor" value="{{ lab.floor }}">
+            <button class="btn small">Kaydet</button>
+          </form>
+        </td>
+        <td><form method="post" onsubmit="return confirm('Laboratuvar silinsin mi?')">{% csrf_token %}<input type="hidden" name="action" value="delete_lab"><input type="hidden" name="lab_id" value="{{ lab.id }}"><button class="btn danger small">Sil</button></form></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-card">
+  <h2>Bilgisayarlar</h2>
+  <table>
+    <thead><tr><th>Kod</th><th>Lab</th><th>Durum</th><th>X/Y</th><th>Seri No</th><th>Konum</th><th>İşlem</th></tr></thead>
+    <tbody>
+      {% for c in computers %}
+      <tr>
+        <td>{{ c.code }}</td><td>{{ c.laboratory.name }}</td><td>{{ c.get_status_display }}</td><td>{{ c.position_x }} / {{ c.position_y }}</td><td>{{ c.serial_number|default:"-" }}</td><td>{{ c.location_note|default:"-" }}</td>
+        <td class="action-row">
+          <form method="post" onsubmit="return confirm('PC durumu sıfırlansın mı?')">{% csrf_token %}<input type="hidden" name="action" value="reset_computer"><input type="hidden" name="computer_id" value="{{ c.id }}"><button class="btn small">Sıfırla</button></form>
+          <form method="post" onsubmit="return confirm('Bilgisayar silinsin mi?')">{% csrf_token %}<input type="hidden" name="action" value="delete_computer"><input type="hidden" name="computer_id" value="{{ c.id }}"><button class="btn danger small">Sil</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-card">
+  <h2>Veritabanı Yedekleri</h2>
+  <p class="muted">Manuel yedek alabilir ve son yedekleri indirebilirsin. Otomatik yedek için start dosyası her açılışta yedek komutunu çalıştıracak şekilde kullanılabilir.</p>
+  <a class="btn primary" href="{% url 'backup_database' %}">Şimdi Yedek Al</a>
+  <table>
+    <thead><tr><th>Dosya</th><th>İndir</th></tr></thead>
+    <tbody>
+      {% for file in backup_files %}
+      <tr><td>{{ file.name }}</td><td><a class="btn small" href="{% url 'download_backup' file.name %}">İndir</a></td></tr>
+      {% empty %}
+      <tr><td colspan="2">Henüz yedek yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

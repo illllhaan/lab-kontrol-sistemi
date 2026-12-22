@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Arıza Raporu</title>
+  <style>
+    body{font-family:Arial, sans-serif;color:#111827;margin:28px;background:white} h1{margin-bottom:4px}.muted{color:#64748b}.summary{display:flex;gap:12px;margin:20px 0}.box{border:1px solid #dbe5f1;border-radius:12px;padding:12px;min-width:130px}.box strong{display:block;font-size:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #dbe5f1;padding:8px;vertical-align:top}th{background:#1e3a8a;color:white}.actions{margin:18px 0}@media print{.actions{display:none}body{margin:0}}
+  </style>
+</head>
+<body>
+  <h1>Kapadokya Üniversitesi · Laboratuvar Arıza Raporu</h1>
+  <p class="muted">Oluşturulma tarihi: {{ generated_at|date:"d.m.Y H:i" }}</p>
+  <div class="actions"><button onclick="window.print()">PDF olarak kaydet / Yazdır</button></div>
+  <div class="summary">
+    <div class="box"><span>Açık</span><strong>{{ open_count }}</strong></div>
+    <div class="box"><span>Çözülen</span><strong>{{ resolved_count }}</strong></div>
+    <div class="box"><span>Acil</span><strong>{{ urgent_count }}</strong></div>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>Lab</th><th>PC</th><th>Kategori</th><th>Öncelik</th><th>Durum</th><th>Atanan</th><th>Açıklama</th><th>Not</th><th>Tarih</th></tr></thead>
+    <tbody>
+      {% for fault in faults %}
+      <tr>
+        <td>{{ fault.id }}</td><td>{{ fault.computer.laboratory.name }}</td><td>{{ fault.computer.code }}</td><td>{{ fault.get_category_display }}</td><td>{{ fault.get_priority_display }}</td><td>{{ fault.get_status_display }}</td><td>{{ fault.assigned_to.username|default:"-" }}</td><td>{{ fault.description }}</td><td>{{ fault.technician_note|default:"-" }}</td><td>{{ fault.created_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="10">Kayıt yok.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

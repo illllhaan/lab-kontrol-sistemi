@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Laboratuvar Kontrol Sistemi{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=labv4">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-one"></span>
+    <span class="orb orb-two"></span>
+    <span class="orb orb-three"></span>
+    <span class="grid-light"></span>
+  </div>
+  {% if user.is_authenticated %}
+  <nav class="topbar">
+    <div class="topbar-brand">
+      <span class="mini-brand-mark">KÜN</span>
+      <div>
+        <strong>Kapadokya Üniversitesi · Laboratuvar Kontrol Sistemi</strong>
+        <span class="muted">{{ user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+      {% if user.profile.role == 'ADMIN' or user.is_superuser %}<a href="{% url 'admin_panel' %}">Admin Panel</a>{% endif %}
+      {% if user.profile.role == 'ADMIN' or user.profile.role == 'TECHNICIAN' or user.is_superuser %}<a href="{% url 'export_faults_xlsx' %}" id="navExcelLink" onclick="downloadExcelReport(event)">Excel Rapor</a>
+      <a href="{% url 'printable_fault_report' %}" target="_blank">PDF/Yazdır</a>{% endif %}
+      <a href="{% url 'change_password' %}">Şifre Değiştir</a>
+      <a href="{% url 'logout' %}">Çıkış</a>
+    </div>
+  </nav>
+  {% endif %}
+  <main class="page">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

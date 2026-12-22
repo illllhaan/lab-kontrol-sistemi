@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard · Laboratuvar Kontrol Sistemi{% endblock %}
+{% block content %}
+<section class="hero-card dashboard-hero">
+  <div>
+    <p class="eyebrow">Kapadokya Üniversitesi</p>
+    <h1>Laboratuvar Kontrol Dashboard</h1>
+    <p>Laboratuvar durumları, bilgisayar arızaları, bakım süreçleri, görev atama ve raporlama ekranı.</p>
+  </div>
+  <div class="hero-actions">
+    <button class="badge notification-trigger" id="notificationBadge" type="button" onclick="openNotificationDrawer()">Bildirimler kontrol ediliyor...</button>
+    {% if role == 'ADMIN' %}<button class="btn subtle" id="layoutModeBtn" type="button" onclick="toggleLayoutMode()">Harita Düzenle</button>{% endif %}
+  </div>
+</section>
+
+<section class="stats-grid" id="statsGrid">
+  <div class="stat-card stat-blue"><span>Toplam Lab</span><strong>{{ stats.total_labs }}</strong></div>
+  <div class="stat-card stat-slate"><span>Toplam PC</span><strong>{{ stats.total_computers }}</strong></div>
+  <div class="stat-card stat-green"><span>Sorunsuz</span><strong>{{ stats.ok_computers }}</strong></div>
+  <div class="stat-card stat-red"><span>Arızalı</span><strong>{{ stats.faulty_computers }}</strong></div>
+  <div class="stat-card stat-amber"><span>Bakımda</span><strong>{{ stats.maintenance_computers }}</strong></div>
+  <div class="stat-card stat-purple"><span>Aktif Arıza</span><strong>{{ stats.active_faults }}</strong></div>
+  <div class="stat-card stat-orange"><span>Acil Arıza</span><strong>{{ stats.urgent_faults }}</strong></div>
+  <div class="stat-card stat-indigo"><span>Bana Atanan</span><strong>{{ stats.my_assigned_faults }}</strong></div>
+</section>
+
+<section class="tabs" id="labTabs">
+  {% for lab in labs %}
+  <button class="tab-btn {% if forloop.first %}active{% endif %}" data-lab-id="{{ lab.id }}">{{ lab.name }}</button>
+  {% endfor %}
+</section>
+
+<section class="layout-grid">
+  <div class="card map-card">
+    <div class="card-header">
+      <div>
+        <h2>2D Laboratuvar Haritası</h2>
+        <p>Bilgisayara tıklayarak detay, geçmiş ve durum işlemlerini yönet. Admin haritayı sürükle-bırak ile düzenleyebilir.</p>
+      </div>
+      <div class="legend-inline">
+        <span><i class="dot ok"></i>Sorunsuz</span>
+        <span><i class="dot faulty"></i>Arızalı</span>
+        <span><i class="dot maintenance"></i>Bakımda</span>
+      </div>
+    </div>
+    <div class="map-tools hidden" id="mapTools">
+      <span>Harita düzenleme modu açık. PC kutularını sürükle ve konumu kaydet.</span>
+      <button class="btn primary small" onclick="saveLayoutPositions()">Konumları Kaydet</button>
+      <button class="btn small" onclick="toggleLayoutMode(false)">Kapat</button>
+    </div>
+    <div class="lab-map" id="labMap"></div>
+  </div>
+
+  <aside class="card side-card">
+    <h2>Seçili Bilgisayar</h2>
+    <div id="computerPanel" class="muted">Haritadan bir bilgisayar seç.</div>
+    <hr>
+    <h3>Arıza Filtreleri</h3>
+    <div class="filter-grid compact">
+      <input class="form-input" id="faultSearch" placeholder="PC, açıklama veya lab ara">
+      <select id="faultStatusFilter" class="form-input">
+        <option value="OPEN">Açık arızalar</option>
+        {% for value,label in fault_statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        <option value="">Tüm kayıtlar</option>
+      </select>
+      <select id="faultCategoryFilter" class="form-input">
+        <option value="">Tüm kategoriler</option>
+        {% for value,label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <select id="faultPriorityFilter" class="form-input">
+        <option value="">Tüm öncelikler</option>
+        {% for value,label in priorities %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <select id="faultAssigneeFilter" class="form-input">
+        <option value="">Tüm atamalar</option>
+        <option value="ME">Bana atananlar</option>
+        {% for technician in technicians %}<option value="{{ technician.id }}">{{ technician.username }}</option>{% endfor %}
+      </select>
+      <button class="btn primary full" onclick="loadFaults()">Filtrele</button>
+    </div>
+    {% if role == 'ADMIN' or role == 'TECHNICIAN' %}
+    <div class="report-links">
+      <a class="btn small" href="{% url 'export_faults_xlsx' %}" id="excelReportLink" onclick="downloadExcelReport(event)">Excel İndir</a>
+      <a class="btn small" href="{% url 'printable_fault_report' %}" id="printReportLink" target="_blank">PDF/Yazdır</a>
+    </div>
+    {% endif %}
+    <h3>Arıza Listesi</h3>
+    <div id="faultList" class="fault-list">
+      {% for fault in active_faults %}
+      <div class="fault-item">
+        <strong>{{ fault.computer.code }}</strong>
+        <span>{{ fault.get_category_display }} · {{ fault.get_priority_display }}</span>
+        <small>{{ fault.description|truncatechars:80 }}</small>
+      </div>
+      {% empty %}
+      <p class="muted">Aktif arıza yok.</p>
+      {% endfor %}
+    </div>
+  </aside>
+</section>
+
+<script>
+window.APP_CONFIG = {
+  userRole: "{{ role }}",
+  currentUserId: "{{ user.id }}",
+  firstLabId: "{% if labs %}{{ labs.0.id }}{% endif %}",
+  categories: [{% for value,label in categories %}{value:"{{ value }}", label:"{{ label }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+  priorities: [{% for value,label in priorities %}{value:"{{ value }}", label:"{{ label }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+  faultStatuses: [{% for value,label in fault_statuses %}{value:"{{ value }}", label:"{{ label }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+  technicians: [{% for technician in technicians %}{id:"{{ technician.id }}", username:"{{ technician.username }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+};
+</script>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/app.js' %}?v=labv4-1"></script>
+{% endblock %}
